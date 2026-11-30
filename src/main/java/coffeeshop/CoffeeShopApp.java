@@ -207,7 +207,7 @@ public class CoffeeShopApp {
 private int readNumber(String prompt) {
     System.out.print(prompt);
     while (!input.hasNextInt()) {
-        input.nextLine();                    // throw away what they typed
+        input.nextLine();                    // throw away what they type
         System.out.print("Please type a number: ");
     }
     int number = input.nextInt();
