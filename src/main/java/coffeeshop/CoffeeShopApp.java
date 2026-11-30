@@ -16,46 +16,215 @@ import java.util.Scanner;
 // Commit message:  step 6: game loop
 
 public class CoffeeShopApp {
-
     private Scanner input;
+    private CoffeeShop shop;
+    private Order order;
 
-    // YOUR CODE (Step 6): add the fields shop and order here.
-
+    // Creates the shop and its first order.
     public CoffeeShopApp(Scanner input) {
         this.input = input;
-        // YOUR CODE (Step 6): make the shop, new CoffeeShop("Hornet Coffee"), and the first new Order().
+        shop = new CoffeeShop("Hornet Coffee");
+        order = new Order();
     }
 
     // The game loop. It keeps going until the user picks 0.
     public void run() {
-        System.out.println("Hornet Coffee is not open yet.");
-        System.out.println("Build Steps 1 to 5, then write the game loop here in Step 6.");
-        // YOUR CODE (Step 6): replace the two lines above with the game loop.
-    }
+        printBanner();
 
-    // GIVEN CODE. Do not change it. Use it for every number the user types.
-    // It keeps asking until the user types a whole number, so letters can not crash your game.
-    private int readNumber(String prompt) {
-        System.out.print(prompt);
-        while (!input.hasNextInt()) {
-            input.nextLine();                    // throw away what they typed
-            System.out.print("Please type a number: ");
+        boolean running = true;
+
+        while (running) {
+            printMainMenu();
+
+            int choice = readNumber("Pick a number");
+
+            switch (choice) {
+                case 1:
+                    System.out.print(shop.getMenu());
+                    break;
+
+                case 2:
+                    addItem();
+                    break;
+
+                case 3:
+                    removeItem();
+                    break;
+
+                case 4:
+                    viewOrder();
+                    break;
+
+                case 5:
+                    useCoupon();
+                    break;
+
+                case 6:
+                    checkout();
+                    break;
+
+                case 7:
+                    System.out.println(shop.salesReport());
+                    break;
+
+                case 0:
+                    running = false;
+                    break;
+
+                default:
+                    System.out.println(
+                            "That is not on the list. Pick 0 to 7."
+                    );
+            }
         }
-        int number = input.nextInt();
-        input.nextLine();                        // throw away the Enter key
-        return number;
+        System.out.println("Shop closed. Goodbye!");
     }
 
-    // GIVEN CODE. Do not change it. Use it for every word the user types.
-    // Reads one line of text, with the spaces at the ends cut off.
-    private String readText(String prompt) {
-        System.out.print(prompt);
-        return input.nextLine().trim();
+    // Displays the coffee shop logo.
+    private void printBanner() {
+        System.out.println("      ( (");
+        System.out.println("       ) )");
+        System.out.println("    ........");
+        System.out.println("    |      |]");
+        System.out.println("    \\      /");
+        System.out.println("     `----'");
+        System.out.println("  HORNET COFFEE");
     }
 
-    // Start here. Click the green arrow next to this line to run the game.
-    public static void main(String[] args) {
-        CoffeeShopApp app = new CoffeeShopApp(new Scanner(System.in));
-        app.run();
+    // Displays the available actions.
+    private void printMainMenu() {
+        System.out.println();
+        System.out.println("=====================================");
+        System.out.println("   HORNET COFFEE  -  Order #"
+                + order.getOrderNumber()
+                + "  (" + order.getItemCount() + " items)");
+        System.out.println("=====================================");
+        System.out.println(" 1. See the menu");
+        System.out.println(" 2. Add an item");
+        System.out.println(" 3. Remove an item");
+        System.out.println(" 4. View my order");
+        System.out.println(" 5. Use a coupon");
+        System.out.println(" 6. Check out");
+        System.out.println(" 7. Today's sales");
+        System.out.println(" 0. Close the shop");
+        System.out.println("-------------------------------------");
     }
+
+    // Adds a selected drink or food to the order.
+    private void addItem() {
+        System.out.print(shop.getMenu());
+
+        int number = readNumber("Item number: ");
+        MenuItem picked = shop.getMenu().getItem(number);
+
+        if (picked == null) {
+            System.out.println("Invalid item number.");
+            return;
+        }
+
+        if (picked.isDrink()) {
+            String answer = readText("Size (S, M, L): ");
+
+            char sizeLetter = 'S';
+
+            if (!answer.isEmpty()) {
+                sizeLetter = answer.charAt(0);
+            }
+
+            order.addItem(new Drink(
+                    picked.getName(),
+                    picked.getPrice(),
+                    sizeLetter));
+
+        } else {
+            String answer = readText("Heat it up? (y/n): ");
+
+            boolean heated = answer.equalsIgnoreCase("y");
+
+            order.addItem(new Food(
+                    picked.getName(),
+                    picked.getPrice(),
+                    heated));
+        }
+
+        System.out.println("Added. Your order has "
+                + order.getItemCount() + " items.");
+    }
+
+    // Removes a selected item from the order.
+    private void removeItem() {
+        if (order.isEmpty()) {
+            System.out.println("Your order is empty.");
+            return;
+        }
+
+        System.out.println(order);
+
+        int number = readNumber("Item number to remove: ");
+
+        if (order.removeItem(number)) {
+            System.out.println("Item removed.");
+        } else {
+            System.out.println("Invalid item number.");
+        }
+    }
+
+    // Displays the customer's current order.
+    private void viewOrder() {
+        if (order.isEmpty()) {
+            System.out.println("Your order is empty.");
+        } else {
+            System.out.println(order);
+        }
+    }
+
+    //  It Checks and applies a coupon code.
+    private void useCoupon() {
+        String code = readText("Coupon code: ");
+
+        if (order.applyCoupon(code)) {
+            System.out.println("Coupon applied.");
+        } else {
+            System.out.println("Invalid coupon.");
+        }
+    }
+
+    // Completes the order and starts a new one.
+    private void checkout() {
+        if (order.isEmpty()) {
+            System.out.println("Your order is empty.");
+            return;
+        }
+        System.out.println(order);
+        int tip = readNumber("Tip percent (0, 10, 15, 20): ");
+        double total = shop.checkout(order, tip);
+        System.out.println("Total: $" + String.format("%.2f", total));
+        order = new Order();
+    }
+
+// GIVEN CODE. Do not change it. Use it for every number the user types.
+// It keeps asking until the user types a whole number, so letters can not crash your game.
+private int readNumber(String prompt) {
+    System.out.print(prompt);
+    while (!input.hasNextInt()) {
+        input.nextLine();                    // throw away what they typed
+        System.out.print("Please type a number: ");
+    }
+    int number = input.nextInt();
+    input.nextLine();                        // throw away the Enter key
+    return number;
+}
+
+// GIVEN CODE. Do not change it. Use it for every word the user types.
+// Reads one line of text, with the spaces at the ends cut off.
+private String readText(String prompt) {
+    System.out.print(prompt);
+    return input.nextLine().trim();
+}
+
+// Start here. Click the green arrow next to this line to run the game.
+public static void main(String[] args) {
+    CoffeeShopApp app = new CoffeeShopApp( new Scanner(System.in));
+    app.run();
+}
 }
